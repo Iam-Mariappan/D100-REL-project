@@ -1,6 +1,6 @@
 """Convert the D10 cable test plan (Markdown) into a Word document laid out like a KONE LAB test plan/report.
 
-Usage: python md_to_kone_docx.py <input.md> <output.docx>
+Usage: python md_to_kone_docx.py <input.md> <output.docx> [document-number]
 Requires python-docx.
 """
 import re
@@ -253,4 +253,6 @@ def convert(md_path, out_path):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 3:
+        DOC_NO = sys.argv[3]
     convert(sys.argv[1], sys.argv[2])

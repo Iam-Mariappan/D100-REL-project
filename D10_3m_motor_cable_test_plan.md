@@ -563,7 +563,7 @@ Confirm that the 3 m encoder cable, routed with the 3 m motor cable, gives corre
 |---|---|
 | 1 | Measure the encoder supply at the encoder end at maximum encoder current; calculate the drop over 3 m. |
 | 2 | At 0 %, 50 % and 100 % load, record SNS0 and SNS1 at the encoder end, at the drive input and after the 74HC14. Trigger on PWM edges and look for glitches crossing the Schmitt thresholds. |
-| 3 | Position check: 100 open/close cycles. Compare counted encoder states per full stroke with K0. Expected count = stroke ÷ 8.46 mm × 40 (about 4.7 counts per mm). At 3545 rpm the encoder signals are about 1.2 kHz per channel. |
+| 3 | Position check: 100 open/close cycles. Compare counted encoder states per full stroke with K0. Expected count = stroke ÷ 8.46 mm × 40 (about 4.7 counts per mm). At 3545 rpm each encoder signal is about 590 Hz (10 pole pairs) and a state change occurs about every 420 µs. |
 | 4 | Record TEMP noise while running and at standstill. Check motor-type detection after 50 power-ups. |
 | 5 | Repeat for K1 (separated ≥ 100 mm), K4 (bundled; encoder shield at one end vs both ends) and K1U. |
 | 6 | Repeat step 3 on battery supply. |
