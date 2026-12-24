@@ -25,7 +25,7 @@ prs = Presentation()
 prs.slide_width = Inches(13.333)
 prs.slide_height = Inches(7.5)
 BLANK = prs.slide_layouts[6]
-TOTAL = 9
+TOTAL = 11
 
 
 def tb(slide, x, y, w, h, text="", size=16, bold=False, color=GREY, align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP):
@@ -145,73 +145,102 @@ s = prs.slides.add_slide(BLANK)
 rect(s, 0, 0, 13.333, 7.5, NAVY)
 rect(s, 0.6, 3.05, 1.6, 0.07, AMBER)
 tb(s, 0.6, 1.5, 12, 1.5, "AMD D10 drive: 48 V SMPS supply and 3 m motor and encoder cables", size=38, bold=True, color=WHITE)
-tb(s, 0.6, 3.3, 12, 0.6, "Design change impact review: summary for management", size=22, color=RGBColor(0xCF, 0xDD, 0xEE))
+tb(s, 0.6, 3.3, 12, 1.0, "Design change impact review: summary for management, updated with first-level lab results", size=22, color=RGBColor(0xCF, 0xDD, 0xEE))
 tb(s, 0.6, 6.3, 12, 0.8,
-   "Based on: D10 schematic 51222157D02 G01, Functional Description 51222157D04 F, L1 choke datasheet, motor specification 903360D02, Mean Well LRS-150 datasheet. Document review only; no measurements.",
+   "Based on: D10 schematic 51222157D02 G01, Functional Description 51222157D04 F, L1 choke datasheet, motor specification 903360D02, Mean Well LRS-150 datasheet, and the first-level lab exercise (52 V regenerative peak, V21 disconnected). Findings are from document review and one lab measurement.",
    size=13, color=RGBColor(0xCF, 0xDD, 0xEE))
 
 # 2 Executive summary
-s = base("Summary and decision requested", 2)
-bullets(s, 0.5, 1.3, 7.4, 5.5, [
-    "What changes:: the transformer is replaced by a 48 V SMPS (DC link about 35 V to about 47 V), and both the motor and encoder cables grow from a short lead to 3 m.",
-    "Verdict:: feasible, but not ready for release. Eleven review findings, six rated High, must be closed first.",
-    "Why:: several parts were sized for the old 28-45 V range. At 47 V they have almost no margin. A 3 m cable adds ringing, noise and stress on a choke (L1) that has never been tested.",
-    "Lab status:: software and functions work with the SMPS. That check does not show component stress, so the High items remain open.",
-    "Effort:: mostly measurements and parts verification. Possible hardware changes are a higher-rated V21 or C12, an output damping network, or a different choke.",
-], size=16, gap=10)
+s = base("Summary and decisions requested", 2)
+bullets(s, 0.5, 1.3, 7.5, 5.6, [
+    "What changes:: the transformer is replaced by a 48 V SMPS (DC link about 35 V to about 47 V), and the motor and encoder cables grow from a short lead to 3 m.",
+    "Lab result:: functions work. With 3 m cables and V21 disconnected, the regenerative peak was 52 V. The capacitor absorbed about 1.2 J against about 0.2 J of headroom.",
+    "Verdict:: feasible, not ready for release. Twelve findings, eight rated High.",
+    "Main issue:: the protection levels are not coordinated. The 63 V capacitor and 60 V choke sit below the point where the selected TVS (SMCJ58A) conducts (about 64 V), and it clamps near 94 V next to 100 V MOSFETs.",
+    "Also open:: SMPS hiccup at door peaks, the untested choke L1, and encoder noise on the 3 m cable.",
+], size=15, gap=9)
 rect(s, 8.3, 1.4, 4.5, 5.4, LIGHT)
 tb(s, 8.5, 1.5, 4.1, 0.5, "Decisions requested", size=20, bold=True, color=NAVY)
 bullets(s, 8.5, 2.1, 4.1, 4.6, [
-    "Approve the validation plan (cable tests plus the 48 V checks).",
-    "Request written 48 V confirmation from the motor supplier.",
-    "Agree on the go/no-go gates (slide 8).",
-    "Provide the missing data (slide 9).",
-    "Accept that hardware changes may follow the test results.",
-], size=15, gap=8)
+    "Select V21 and the DC-link capacitor rating together.",
+    "Choose how to handle braking energy: lower SMPS set-point, more capacitance, or both.",
+    "Decide SMPS size and the fuse role after the peak-load measurement.",
+    "Request written 48 V and 52 V confirmation from the motor supplier.",
+    "Approve the validation plan and gates (slide 10).",
+], size=14, gap=8)
 
 # 3 Changes at a glance
-s = base("The two changes at a glance", 3)
-table(s, 0.5, 1.4, 12.3, [
+s = base("The changes at a glance", 3)
+table(s, 0.5, 1.35, 12.3, [
     ["Parameter", "Existing design", "New design"],
     ["DC link source", "Transformer, rectified on board", "LRS-150-48 SMPS through the same rectifier"],
-    ["DC link voltage", "About 35 V (28-42 V; about 45 V at connector rating)", "About 47 V, fixed (46.6-47.8 V)"],
-    ["Braking limit (phases shorted)", "48 V, about 6 V above the 42 V maximum", "48 V is only 1 V above normal; value in lab firmware to be confirmed"],
-    ["Energy C12 can absorb before the limit", "About 2.5 J", "About 0.2 J"],
+    ["DC link voltage", "About 35 V (28-42 V)", "About 47 V, fixed"],
+    ["Regenerative peak at DC link", "Not reported", "52 V measured (3 m cables, V21 disconnected)"],
+    ["DC-link capacitor C12", "4700 uF, 63 V", "4700 uF, 63 V: 83 % of rating at 52 V"],
+    ["V21 protection diode", "48 V class, breakdown from 53.3 V", "SMCJ58A: conducts above about 64 V, clamps about 94 V"],
+    ["Supply limit and fuse", "Transformer; 5 A fuse", "SMPS hiccup from 174 W; 5 A fuse unchanged"],
     ["Motor cable / encoder cable", "Short lead / short lead", "3 m / 3 m"],
-    ["Battery input (20-30 V)", "Retained", "Retained, not charged by the SMPS"],
-], [3.6, 4.2, 4.5], size=14, row_h=0.62)
-tb(s, 0.5, 5.95, 12.3, 0.9,
-   "The old design reached about 42-45 V only at high mains. The new design runs at 47 V all the time, and the 3 m cables make the switching effects about 1.34 times larger than they would be at 35 V.",
-   size=14, color=NAVY)
+], [3.6, 4.0, 4.7], size=14, row_h=0.6)
+tb(s, 0.5, 6.35, 12.3, 0.6,
+   "The old design reached 42-45 V only at high mains. The new design runs at 47 V all the time, and the energy room before the 48 V braking limit is about 0.2 J instead of about 2.5 J.",
+   size=13, color=NAVY)
 
-# 4 Findings
-s = base("Review findings that must be closed (High)", 4)
-table(s, 0.5, 1.35, 12.3, [
+# 4 Voltage ladder
+s = base("Protection levels are not coordinated", 4, "Voltage ladder: normal operation up to the MOSFET rating")
+table(s, 0.5, 1.7, 12.3, [
+    ["Level", "What it is", "Comment"],
+    ["47.8 V", "Highest normal DC link", "Capacitor at 76 % of 63 V"],
+    ["48 V", "Braking threshold (Functional Description)", "Lab firmware value to be confirmed"],
+    ["52 V", "Measured regenerative peak (V21 disconnected)", "Capacitor at 83 %; above the 45 V motor specification"],
+    ["55 V", "Maximum range expected by the project team", "Capacitor at 87 %"],
+    ["55.2-64.8 V", "SMPS overvoltage trip", "Output shuts off; a fault can reach 64.8 V"],
+    ["60 V", "Choke L1 rated voltage", "Working or absolute limit not known"],
+    ["63 V", "DC-link capacitor rating", "Normal derating guidance is about 80 %"],
+    ["About 64 V", "V21 SMCJ58A starts to conduct (typical)", "Above the capacitor and L1 ratings"],
+    ["About 94 V", "V21 clamp at full current", "Above choke and capacitor; protection transistor Q4 (80 V) at risk if on the link"],
+    ["100 V", "Power MOSFETs", "About 6 V margin to the clamp, before cable ringing"],
+], [1.9, 5.0, 5.4], size=13, row_h=0.45)
+
+# 5 Findings 1/2
+s = base("Findings that must be closed (1 of 2)", 5)
+table(s, 0.5, 1.4, 12.3, [
     ["#", "Finding", "Why it matters", "Action"],
-    ["F1", "Braking window too narrow", "Phases would be shorted almost every stop; extra current through L1 and motor", "Set threshold between SMPS maximum and 53.3 V; measure worst-case braking"],
-    ["F2", "V21 protection diode at its working voltage", "Leakage and heating at 48 V; clamps near 77 V, above L1 rating", "Measure leakage; evaluate higher-rated part"],
-    ["F3", "C12 voltage rating unknown", "A 50 V part would have no margin at 48.5 V", "Confirm in BOM; use 63 V or higher"],
-    ["F4", "L1 rated 3 A (6 A for 1 s)", "Motor duty needs 4.6-6.9 A; 6 A during balancing", "Thermal and peak-current tests; alternative ready"],
-    ["F5", "MOSFET margin with cable ringing", "100 V parts at 47 V, plus up to 2x reflection at the motor", "Measure V_DS (limit 80 V); output damping if needed"],
-    ["F6", "Encoder inputs: noise and no ESD clamp", "Weak pull-ups; 3 m cable beside motor cable", "Count test, noise measurement, add protection"],
-], [0.6, 3.1, 4.9, 3.7], size=12, row_h=0.7)
-tb(s, 0.5, 6.35, 12.3, 0.65,
-   "Medium findings: flyback stress and EMI at 47 V (F7), motor and connector specified to 45 V (F8), firmware constants (F9), SMPS overload and overvoltage latch (F10). Low: documents still describe the transformer design (F11).",
+    ["F1", "Braking peak and energy", "52 V measured against a 48 V threshold; 1.2 J absorbed against 0.2 J of headroom", "Lower SMPS set-point (about 45 V) and braking threshold (about 46 V), and/or add capacitance; re-measure with V21 fitted"],
+    ["F2", "Protection levels not coordinated", "Capacitor 63 V and L1 60 V are below the V21 breakdown (about 64 V); clamp 94 V next to 100 V MOSFETs", "Choose V21 and capacitor together; bench overvoltage test"],
+    ["F3", "DC-link capacitor 63 V", "Repeated 52-55 V peaks are 83-87 % of the rating; faults reach about 64 V", "Supplier lifetime data; evaluate 80 V"],
+    ["F4", "Capacitance too small", "About 8200 uF needed to hold 1.2 J from 47 V to 50 V; spare footprints C66-C68 to be checked", "Select together with F1; check SMPS start-up"],
+], [0.6, 2.8, 5.0, 3.9], size=13, row_h=0.85)
+tb(s, 0.5, 5.95, 12.3, 0.5, "Estimated from one lab measurement and the part ratings; the test scenario and firmware threshold are still to be confirmed.", size=12, color=GREY)
+
+# 6 Findings 2/2
+s = base("Findings that must be closed (2 of 2)", 6)
+table(s, 0.5, 1.4, 12.3, [
+    ["#", "Finding", "Why it matters", "Action"],
+    ["F5", "SMPS hiccup and fuse", "Hiccup from 174 W; door peaks estimated at 150-200 W; the 5 A fuse cannot protect the SMPS-fed path", "Measure SMPS output at worst-case peaks; decide SMPS size, current limit, fuse role"],
+    ["F6", "Choke L1 undersized for the duty", "Rated 3 A (6 A for 1 s); duty 4.6-6.9 A; braking by phase shorting now more frequent", "Thermal and peak-current tests; alternative ready"],
+    ["F7", "MOSFET voltage margin", "100 V parts with 52 V peak, ringing from the 3 m cable and a 94 V clamp", "Measure V_DS (limit 80 V); output damping if needed"],
+    ["F8", "Encoder inputs", "Weak pull-ups and no ESD clamp; 3 m cable beside the motor cable", "Count test, noise measurement, protection test"],
+], [0.6, 2.8, 5.0, 3.9], size=13, row_h=0.85)
+tb(s, 0.5, 5.95, 12.3, 0.9,
+   "Medium: flyback stress and EMI at 47-52 V (F9), motor and X4 specified to 45 V (F10), firmware constants (F11). Low: documents still describe the transformer design (F12). Closed: V21 idle leakage, because the 58 V working voltage is well above 47.8 V.",
    size=13, color=GREY)
 
-# 5 48 V numbers
-s = base("Change 1: the 47 V DC link", 5, "Margins shrink because the design was built around 35 V")
-callout(s, 0.5, 1.9, 3.9, 2.4, "2.5 J to 0.2 J", "Energy the DC link capacitor can absorb in braking before the 48 V limit (about 90 % less).", RED)
-callout(s, 4.7, 1.9, 3.9, 2.4, "2.9x to 2.1x", "Rated voltage of the 100 V power MOSFETs against the DC link, before any overshoot.", AMBER)
-callout(s, 8.9, 1.9, 3.9, 2.4, "47 V vs 45 V", "Operating voltage against the motor DC-link and X4 connector specification. No supplier confirmation yet.", AMBER)
-bullets(s, 0.5, 4.6, 12.3, 2.4, [
-    "Flyback supply:: the 100 Hz ripple that spread its switching frequency is gone, so EMI is no longer spread and the frequency shifts. Secondary diode stress rises 34 %.",
-    "Measurement and firmware:: U_DC and U_LINE scaling (about 60 V full scale) and the 21 V, 18 V and 48 V thresholds were set for 35 V.",
-    "SMPS limits:: output shuts off above 55.2 V until mains is cycled; overload hiccup at 110-140 % of 158 W. Peak door demand is estimated at 120-130 W.",
-], size=15, gap=8)
+# 7 Change 1
+s = base("Change 1: the 47 V DC link and braking energy", 7, "A lab measurement confirms the estimate")
+callout(s, 0.5, 1.75, 3.9, 1.95, "0.2 J vs 1.2 J", "Braking headroom of C12 up to 48 V, against the energy absorbed in the lab test (47 V to 52 V).", RED)
+callout(s, 4.7, 1.75, 3.9, 1.95, "52 V", "Measured regenerative peak with 3 m cables and V21 disconnected. Motor and X4 are specified to 45 V.", AMBER)
+callout(s, 8.9, 1.75, 3.9, 1.95, "63 V vs 64 V", "Capacitor rating against the V21 SMCJ58A breakdown (typical). The TVS conducts above the capacitor rating.", RED)
+tb(s, 0.5, 3.85, 12.3, 0.4, "Options to restore braking headroom (to be evaluated)", size=16, bold=True, color=NAVY)
+table(s, 0.5, 4.3, 12.3, [
+    ["Option", "Effect (estimate)", "Trade-off"],
+    ["SMPS to about 45 V, braking threshold to about 46 V", "Peak about 50 V; link inside the motor 45 V specification", "Speed and force check; no hardware"],
+    ["C12 to about 8200 uF or more", "Holds 1.2 J from 47 V to 50 V", "Cost, space, start-up into the SMPS"],
+    ["Slower deceleration in firmware", "Less energy returned", "Door timing changes"],
+    ["Brake resistor and switch", "Removes the limit", "Hardware change"],
+], [4.8, 4.2, 3.3], size=13, row_h=0.48)
 
-# 6 cable
-s = base("Change 2: the 3 m motor and encoder cables", 6, "The motor output has only choke L1 as filtering")
+# 8 cable
+s = base("Change 2: the 3 m motor and encoder cables", 8, "First-level exercise done; only the 52 V result has been reported so far")
 table(s, 0.5, 1.8, 12.3, [
     ["Effect", "Expected size (estimate)", "Part affected", "Rating"],
     ["Ringing and overshoot", "Resonance about 2.4-3.4 MHz; up to about 2x DC link at the motor end", "Power MOSFETs, L1", "High"],
@@ -225,55 +254,56 @@ tb(s, 0.5, 6.3, 12.3, 0.6,
    "Recommendation: shielded motor cable and shielded encoder cable. An unshielded cable is tested as a comparison.",
    size=15, bold=True, color=NAVY)
 
-# 7 affected circuits
-s = base("Where the changes hit the schematic", 7, "Impact by schematic sheet (51222157D02)")
+# 9 affected circuits
+s = base("Where the changes hit the schematic", 9, "Impact by schematic sheet (51222157D02)")
 table(s, 0.5, 1.8, 12.3, [
     ["Sheet", "Affected circuits and components", "48 V", "3 m cable"],
-    ["3 Power supply", "C12, V21, DN1 rectifier, X3, flyback (U15, T1, Q6, V22), R17, U_DC / U_LINE dividers", "High", "None"],
-    ["5 Powerstage", "MOSFETs Q27-Q32, gate drive U2-U4, current sense and short-circuit protection, L1, X4", "Medium", "High"],
+    ["3 Power supply", "C12 (63 V), V21 (SMCJ58A), fuse SI1, DN1, flyback (U15, T1, Q6, V22), R17, U_DC / U_LINE dividers", "High", "None"],
+    ["5 Powerstage", "MOSFETs Q27-Q32, gate drive U2-U4, current sense, short-circuit protection, L1, X4, braking", "High", "High"],
     ["2 I/O", "Encoder connector X10: SNS0, SNS1, TEMP and 5 V inputs", "None", "High"],
     ["4 Processor", "ADC scaling and thresholds (firmware only)", "Medium", "Low"],
     ["1, 6 Interfaces", "LCE and KCE interfaces, 24 V rails, LDOs", "None", "Low"],
-    ["Off board", "Motor (specified 18-45 V), SMPS (overload, overvoltage latch, earth path)", "Medium", "Medium"],
+    ["Off board", "Motor (specified 18-45 V), SMPS (hiccup, overvoltage latch, earth path)", "High", "Medium"],
 ], [2.2, 6.9, 1.5, 1.7], size=13, row_h=0.62)
 tb(s, 0.5, 6.3, 12.3, 0.6, "Connections were inferred from component positions and must be confirmed against the netlist.", size=13, color=GREY)
 
-# 8 validation plan
-s = base("Validation plan and go/no-go gates", 8)
+# 10 validation plan
+s = base("Validation plan and go/no-go gates", 10)
 bullets(s, 0.5, 1.3, 6.3, 5.6, [
     "Cable test plan:: voltage and dv/dt at both ends, common-mode current, overcurrent and short-circuit, L1 thermal and peak current, braking, encoder integrity, EMC, endurance.",
-    "Configurations:: short leads as reference; 3 m shielded; 3 m unshielded; L1 bypassed; 1 m and 2 m; alternative choke.",
-    "Separate 48 V checks:: component ratings and temperature, flyback stress and frequency, firmware constants, SMPS peak load, motor supplier confirmation.",
+    "Repeat the 52 V test:: with V21 fitted at -20, +25 and +50 C, and with short leads as reference.",
+    "48 V checks:: bench overvoltage test, capacitor supplier data, SMPS output at door peaks, flyback stress, firmware constants, motor supplier confirmation.",
     "Method:: same as the KDM40 filter report (10 repeats, both directions, both cable ends).",
 ], size=15, gap=10)
 rect(s, 7.1, 1.4, 5.7, 5.3, LIGHT)
 tb(s, 7.3, 1.5, 5.3, 0.5, "Gates", size=20, bold=True, color=NAVY)
 bullets(s, 7.3, 2.1, 5.3, 4.5, [
-    "Gate 1:: component ratings and braking threshold confirmed (F1-F3) before cable tests.",
+    "Gate 1:: capacitor rating, V21 and braking threshold agreed and measured (F1-F4) before the cable tests continue.",
     "Cable decision:: shielded or unshielded, chosen after the encoder tests.",
     "Gate 2:: L1 passes thermal and peak-current tests, or an alternative is selected.",
-    "Release:: V_DS within 80 V, no false trips, no encoder errors, emissions at least 6 dB below limits.",
-], size=15, gap=10)
+    "Release:: V_DS within 80 V, no false trips, no encoder errors, no SMPS hiccup in door peaks, emissions at least 6 dB below limits.",
+], size=14, gap=10)
 
-# 9 needs and next steps
-s = base("Information needed and next steps", 9)
+# 11 needs and next steps
+s = base("Information needed and next steps", 11)
 tb(s, 0.5, 1.25, 6.0, 0.5, "Information needed", size=20, bold=True, color=NAVY)
-bullets(s, 0.5, 1.8, 6.1, 5.0, [
-    "BOM ratings of C12, V21 and the DC-link capacitors.",
-    "Netlist for the encoder input and U_LINE circuit.",
-    "Turns ratios of transformer T1.",
-    "Firmware braking threshold, U_DC scaling, current limit.",
-    "L1 value at 40 MHz and supplier current rating.",
-    "Motor supplier confirmation for 48 V.",
-    "Cable and encoder cable datasheets.",
-], size=15, gap=8)
+bullets(s, 0.5, 1.8, 6.1, 5.1, [
+    "First-level results beyond 52 V: waveforms, encoder errors, shielded or not.",
+    "Test scenario and the braking threshold in the firmware.",
+    "Capacitor supplier data: repetitive peak, lifetime, 80 V and 100 V options.",
+    "Position of fuse SI1; values of footprints C66-C68.",
+    "Netlist for encoder input; turns ratios of T1.",
+    "L1 supplier data at 40 MHz and at this duty.",
+    "Motor supplier confirmation for 48 V and a 52 V peak.",
+], size=14, gap=7)
 tb(s, 7.0, 1.25, 5.8, 0.5, "Next steps", size=20, bold=True, color=NAVY)
-bullets(s, 7.0, 1.8, 5.8, 5.0, [
-    "Close the High findings F1-F3 with data from the BOM and the lab firmware.",
-    "Order cable samples and prepare the test rig on the SMPS supply.",
+bullets(s, 7.0, 1.8, 5.8, 5.1, [
+    "Agree a coherent protection set (F1-F4): capacitor, V21, set-point, threshold.",
+    "Repeat the braking test with V21 fitted; bench overvoltage test.",
+    "Measure SMPS output at worst-case door peaks.",
     "Run the cable test plan; report against the gates.",
     "Update the Functional Description and schematic for the 48 V design.",
     "Return to management with results and any hardware change proposal.",
-], size=15, gap=8)
+], size=14, gap=7)
 
 prs.save(sys.argv[1])
